@@ -3,7 +3,7 @@ import http from 'node:http';
 import test from 'node:test';
 
 import { resolveConfig } from '../lib/config.js';
-import { createSparkDataClient, parseSseJsonRpc, pruneJson } from '../lib/mcp-client.js';
+import { combineSignals, createSparkDataClient, parseSseJsonRpc, pruneJson } from '../lib/mcp-client.js';
 
 /** 启动临时本地环回 mock HTTP 服务器，并在回调结束后自动关闭。 */
 async function withMockServer(handler, fn) {
@@ -194,6 +194,27 @@ test('createSparkDataClient: blocks HTTP redirects, maps 401/403/413/429/500, JS
           res.end(JSON.stringify({ detail: 'Module not entitled' }));
           return;
         }
+        if (mode === '429_nested') {
+          res.writeHead(429, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({
+            jsonrpc: '2.0',
+            id: parsed.id,
+            error: {
+              code: -32029,
+              message: 'Too Many Requests',
+              data: {
+                error: {
+                  code: 'rate_limit_exceeded',
+                  message: 'Quota exceeded for sdr_nested_secret-1',
+                  action_hint: 'Upgrade plan or wait 25s for sdr_nested_secret-1',
+                  retry_after: 25,
+                  upgrade_url: 'https://spark-data.cn/plans',
+                },
+              },
+            },
+          }));
+          return;
+        }
         if (mode === '413') {
           res.writeHead(413, { 'Content-Type': 'text/plain' });
           res.end('Payload too large');
@@ -238,7 +259,7 @@ test('createSparkDataClient: blocks HTTP redirects, maps 401/403/413/429/500, JS
                     status: 404,
                     message: 'Unknown operation for token spk_secret_do_not_leak',
                     action_hint: 'Call search_data_catalog first.',
-                    upgrade_url: 'https://spark-data.cn/pricing',
+                    upgrade_url: 'https://spark-data.cn/plans',
                   },
                 }),
               }],
@@ -282,6 +303,12 @@ test('createSparkDataClient: blocks HTTP redirects, maps 401/403/413/429/500, JS
 
       const r403 = await client.callTool({ mcpToolName: 'resolve_symbol', argumentsObject: { mode: '403' }, requiresAuth: false });
       assert.equal(r403.error.code, 'FORBIDDEN');
+      assert.equal(r403.error.upgradeUrl, 'https://spark-data.cn/plans');
+
+      const r429Nested = await client.callTool({ mcpToolName: 'resolve_symbol', argumentsObject: { mode: '429_nested' }, requiresAuth: false });
+      assert.equal(r429Nested.error.code, 'RATE_LIMIT_EXCEEDED');
+      assert.equal(r429Nested.error.upgradeUrl, 'https://spark-data.cn/plans');
+      assert.ok(!JSON.stringify(r429Nested).includes('sdr_nested_secret-1'));
 
       const r413 = await client.callTool({ mcpToolName: 'resolve_symbol', argumentsObject: { mode: '413' }, requiresAuth: false });
       assert.equal(r413.error.code, 'PAYLOAD_TOO_LARGE');
@@ -306,7 +333,7 @@ test('createSparkDataClient: blocks HTTP redirects, maps 401/403/413/429/500, JS
       const mcpErr = await client.callTool({ mcpToolName: 'describe_operation', argumentsObject: { mode: 'mcp_error' }, requiresAuth: false });
       assert.equal(mcpErr.error.code, 'OPERATION_NOT_FOUND');
       assert.equal(mcpErr.error.httpStatus, 404);
-      assert.equal(mcpErr.error.upgradeUrl, 'https://spark-data.cn/pricing');
+      assert.equal(mcpErr.error.upgradeUrl, 'https://spark-data.cn/plans');
       assert.ok(!JSON.stringify(mcpErr).includes('spk_secret_do_not_leak'));
 
       const oversize = await client.callTool({ mcpToolName: 'resolve_symbol', argumentsObject: { mode: 'oversize' }, requiresAuth: false });
@@ -419,4 +446,47 @@ test('createSparkDataClient: propagates caller AbortError faithfully and handles
   const blankText = await emptyTextBlockClient.callTool({ mcpToolName: 'resolve_symbol', argumentsObject: { query: '000001' }, requiresAuth: false });
   assert.equal(blankText.ok, true);
   assert.equal(blankText.data, null);
+
+  // 覆盖 Node 20.0-20.2 无 AbortSignal.any 降级路径与非整数 status / 非对象 contract_meta 防护
+  const savedAny = AbortSignal.any;
+  try {
+    /** @type {any} */ (AbortSignal).any = undefined;
+    const caller1 = new AbortController();
+    const timeout1 = new AbortController();
+    const fallback1 = combineSignals(caller1.signal, timeout1);
+    caller1.abort('manual cancel');
+    assert.equal(fallback1.signal.aborted, true);
+    assert.equal(fallback1.signal.reason, 'manual cancel');
+    fallback1.cleanup();
+
+    const caller2 = new AbortController();
+    caller2.abort('already aborted');
+    const timeout2 = new AbortController();
+    const fallback2 = combineSignals(caller2.signal, timeout2);
+    assert.equal(fallback2.signal.aborted, true);
+    assert.equal(fallback2.signal.reason, 'already aborted');
+    fallback2.cleanup();
+  } finally {
+    /** @type {any} */ (AbortSignal).any = savedAny;
+  }
+
+  const edgeTypeClient = createSparkDataClient({
+    config: resolveConfig({ endpoint: 'https://spark-data.cn/mcp' }),
+    fetchImpl: async () => /** @type {any} */ ({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      body: null,
+      async text() {
+        return JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          result: { isError: false, content: [{ type: 'text', text: JSON.stringify({ contract_meta: ['not-obj'], data: { ok: 1 } }) }] },
+        });
+      },
+    }),
+  });
+  const edgeRes = await edgeTypeClient.callTool({ mcpToolName: 'resolve_symbol', argumentsObject: { query: '000001' }, requiresAuth: false });
+  assert.equal(edgeRes.ok, true);
+  assert.equal('contractMeta' in edgeRes, false);
 });

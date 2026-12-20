@@ -100,11 +100,13 @@ test('resolveApiKey & redactSecret: handles priority, Bearer stripping, newline 
   assert.equal(resolveApiKey(cfgExplicit, { SPARKDATA_API_KEY: 'spk_env_999999' }), 'spk_explicit_123456');
 
   const redacted = redactSecret(
-    'Authorization: Bearer spk_explicit_123456 failed for sda_oauth_987654 and mycustomsecret',
+    'Authorization: Bearer spk_explicit_123456 failed for sda_oauth_987654, sdr_refresh_token-, sdd_device.v1. and mycustomsecret',
     'mycustomsecret',
   );
   assert.ok(!redacted.includes('spk_explicit_123456'));
   assert.ok(!redacted.includes('sda_oauth_987654'));
+  assert.ok(!redacted.includes('sdr_refresh_token-'));
+  assert.ok(!redacted.includes('sdd_device.v1.'));
   assert.ok(!redacted.includes('mycustomsecret'));
   assert.ok(redacted.includes('[REDACTED]'));
   assert.ok(redacted.includes('[REDACTED_TOKEN]'));

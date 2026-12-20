@@ -95,7 +95,7 @@ npm test
 ## Related Links
 
 - SparkData Home: [https://spark-data.cn](https://spark-data.cn)
-- Pricing & Rate Tiers: [https://spark-data.cn/pricing](https://spark-data.cn/pricing)
+- Pricing & Rate Tiers: [https://spark-data.cn/en/plans](https://spark-data.cn/en/plans)
 - Data Catalog: [https://spark-data.cn/data](https://spark-data.cn/data)
 - Service Status: [https://spark-data.cn/status](https://spark-data.cn/status)
 - Examples & Agent Skill: [https://github.com/sparkdata-cn/sparkdata-examples](https://github.com/sparkdata-cn/sparkdata-examples)

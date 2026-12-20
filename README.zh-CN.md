@@ -95,7 +95,7 @@ npm test
 ## 相关链接
 
 - SparkData 官网：[https://spark-data.cn](https://spark-data.cn)
-- 套餐与速率档位：[https://spark-data.cn/pricing](https://spark-data.cn/pricing)
+- 套餐与速率档位：[https://spark-data.cn/plans](https://spark-data.cn/plans)
 - 数据目录：[https://spark-data.cn/data](https://spark-data.cn/data)
 - 服务状态页：[https://spark-data.cn/status](https://spark-data.cn/status)
 - 公开示例与 Agent Skill：[https://github.com/sparkdata-cn/sparkdata-examples](https://github.com/sparkdata-cn/sparkdata-examples)
