@@ -1,0 +1,7 @@
+# SparkData A股与基金只读行情及财务数据插件挂载层
+# 默认留空即可免 API Key 试用 4 个公开工具；如需解锁全部 9 个只读工具，
+# 推荐设置环境变量 SPARKDATA_API_KEY，或在 profile 的 cordis.patch.yml 中覆写本行配置。
+- insert:
+    - id: sparkdata-market-data
+      name: "@sparkdata/dsh-plugin-market-data"
+      config: {}

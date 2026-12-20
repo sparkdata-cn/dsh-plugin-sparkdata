@@ -1,0 +1,67 @@
+{
+  "name": "@sparkdata/dsh-plugin-market-data",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness read-only China A-share, index, ETF, and mutual fund market and financial data plugin powered by SparkData hosted MCP.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "assets/icon-180.png",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "sparkdata",
+    "mcp",
+    "china-a-share",
+    "market-data",
+    "financial-data",
+    "quant"
+  ],
+  "author": "SparkData <dev-account@spark-data.cn>",
+  "license": "Apache-2.0",
+  "icon": "./assets/icon-180.png",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "os": [
+    "win32",
+    "darwin",
+    "linux"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sparkdata-cn/dsh-plugin-sparkdata.git"
+  },
+  "homepage": "https://github.com/sparkdata-cn/dsh-plugin-sparkdata#readme",
+  "bugs": {
+    "url": "https://github.com/sparkdata-cn/dsh-plugin-sparkdata/issues"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:coverage": "node --test --experimental-test-coverage test/*.test.js"
+  }
+}
